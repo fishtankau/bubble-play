@@ -295,10 +295,13 @@ export const industryMocks = {
     primaryColor: '#BE185D',
     secondaryColor: '#1A0710',
     omniApiKey: 'env',
-    embedVanityDomain: 'omni.demo.exploreomni.dev',
+    // Program Pulse · Meetings program app on demo-dbt (trial instance), signed
+    // with the 'eventspace' secret profile. See EVENTSPACE_BRAND in loginConfig.
+    embedVanityDomain: 'trial.omniapp.co',
     embedSecret: 'env',
-    embedDashboardPath: '/dashboards/1691bcc7',
-    embedThemeId: '789a1113-065d-45b9-869c-dc5cfa868eaf',
+    embedSecretProfile: 'eventspace',
+    embedDashboardPath: '/apps/7943caa5',
+    embedThemeId: '',
     keyMessages: [
       'Every event, perfectly orchestrated.',
       'Book with confidence. Real-time availability across rooms, halls, and outdoor spaces.',

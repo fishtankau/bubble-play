@@ -1018,6 +1018,42 @@ const ADF_LOGINS = {
   brian: { name: 'Brian', accessScope: 'angle:am:Brian Vu', label: 'Account manager · Brian Vu', mode: 'SINGLE_CONTENT', folderRole: 'VIEWER' },
 }
 
+// ── Event Space (Atrium Events) ───────────────────────────────────────
+// The Event Space industry template, opened by the 'eventspace' login. Its one
+// app tab is Program Pulse · Meetings program (7943caa5) on demo-dbt, which
+// reads the program_pulse topic. tenant_extension=meetings_program routes to
+// the meetings_program_ext extension; access_scope sets rows and persona
+// (program:all = global meetings lead). No password. Secrets via the
+// 'eventspace' secret profile.
+const EVENTSPACE_CONNECTION_ID = 'aa611249-952f-4a67-a3be-b415a692101b'
+
+const EVENTSPACE_APP_TABS = [
+  { id: 'program-pulse', label: 'Program Pulse', path: '/apps/7943caa5' },
+]
+
+const EVENTSPACE_BRAND = {
+  ...brandFromMock(industryMocks['Event Space']),
+  logoUrl: '/logos/event-space.svg',
+  embedSecretProfile: 'eventspace',
+  embedDashboardPath: EVENTSPACE_APP_TABS[0].path,
+  showDashboardTab: false,
+  appTabs: EVENTSPACE_APP_TABS,
+  // QUERIER on demo-dbt for the app, AI Chat and Hub; Demo Connection revoked.
+  embedConnectionRoles: { [EVENTSPACE_CONNECTION_ID]: 'QUERIER', [DEMO_CONNECTION_ID]: 'NO_ACCESS' },
+  aiConnectionId: EVENTSPACE_CONNECTION_ID,
+  aiConnectionRole: 'QUERIER',
+  allConnections: [],
+  hubConnectionRole: 'QUERIER',
+  revokeConnectionIds: [DEMO_CONNECTION_ID],
+  // Send tenant_extension and access_scope (brandFromMock turns them off).
+  embedSendUserAttributes: true,
+  embedEntityKey: 'Atrium Events',
+}
+
+const EVENTSPACE_LOGINS = {
+  eventspace: { name: 'Global meetings lead', accessScope: 'program:all', mode: 'APPLICATION', folderRole: 'MANAGER' },
+}
+
 const ACENDA_LOGINS = {
   acenda: { name: 'Acenda' },
 }
@@ -1062,11 +1098,12 @@ export function loginBrandFor(rawId) {
   if (WGI_LOGINS[id] && ADF_LOGINS[id]) return null
   if (WGI_LOGINS[id]) return { logo: WGI_LOGO, name: 'Wealth Group India' }
   if (ADF_LOGINS[id]) return { logo: ADF_LOGO, name: 'Auto Dealer Finance' }
+  if (EVENTSPACE_LOGINS[id]) return { logo: '/logos/event-space.svg', name: 'Atrium Events' }
   return null
 }
 
 // Logins that take no password (the field hides itself in the UI).
-const PASSWORDLESS_LOGINS = new Set(['education', ...Object.keys(FLEET_LOGINS), ...Object.keys(BEAMTREE_LOGINS), ...Object.keys(CBA_LOGINS), ...Object.keys(KERNEL_LOGINS), ...Object.keys(ACENDA_LOGINS), ...Object.keys(ROLLER_LOGINS)])
+const PASSWORDLESS_LOGINS = new Set(['education', ...Object.keys(FLEET_LOGINS), ...Object.keys(BEAMTREE_LOGINS), ...Object.keys(CBA_LOGINS), ...Object.keys(KERNEL_LOGINS), ...Object.keys(ACENDA_LOGINS), ...Object.keys(ROLLER_LOGINS), ...Object.keys(EVENTSPACE_LOGINS)])
 
 export function isPasswordlessLogin(rawId) {
   return PASSWORDLESS_LOGINS.has((rawId || '').trim().toLowerCase())
@@ -1155,6 +1192,23 @@ export function resolveLogin(rawId, password) {
         embedMode: wgi.mode,
         entityFolderRole: wgi.folderRole,
         userAttributes: { tenant_extension: 'wealth_group_india', access_scope: wgi.accessScope },
+      },
+    }
+  }
+
+  // Event Space — no password. Opens on the Program Pulse app as the global
+  // meetings lead (access_scope program:all).
+  const es = EVENTSPACE_LOGINS[id]
+  if (es) {
+    return {
+      ok: true,
+      brand: EVENTSPACE_BRAND,
+      user: {
+        ...resolveUser(id),
+        name: es.name,
+        embedMode: es.mode,
+        entityFolderRole: es.folderRole,
+        userAttributes: { tenant_extension: 'meetings_program', access_scope: es.accessScope },
       },
     }
   }
