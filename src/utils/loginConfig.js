@@ -811,7 +811,7 @@ const ROLLER_BRAND = {
 const ROLLER_PASSWORD = 'roller'
 const ROLLER_LOGINS = {
   ashima: { name: 'Ashima', accessScope: 'roller:venue:PNS', label: 'Venue · PNS', mode: 'APPLICATION', folderRole: 'MANAGER' },
-  brian: { name: 'Brian', accessScope: 'roller:venue:ORL', label: 'Venue · ORL', mode: 'SINGLE_CONTENT', folderRole: 'MANAGER' },
+  brian: { name: 'Brian', accessScope: 'roller:venue:ORL', label: 'Venue · ORL', mode: 'APPLICATION', folderRole: 'MANAGER' },
   oscar: { name: 'Oscar', accessScope: 'roller:region:Gulf Coast', label: 'Region · Gulf Coast', mode: 'SINGLE_CONTENT', folderRole: 'VIEWER' },
   clive: { name: 'Clive', accessScope: 'roller:group', label: 'Group', mode: 'SINGLE_CONTENT', folderRole: 'VIEWER' },
 }
