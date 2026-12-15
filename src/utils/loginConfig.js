@@ -804,7 +804,8 @@ const ROLLER_BRAND = {
 
 // Per login: access_scope sets the persona and scope in the app
 // (roller:group, roller:region:<region>, roller:venue:<venue id>), plus its
-// embed mode and content role on the ROLLER folder. Password 'roller'. ashima
+// embed mode and content role on the ROLLER folder (hiddenTabs drops portal
+// tabs for that login, e.g. Hub for the viewers). Password 'roller'. ashima
 // and clive are also Beamtree logins (no password) and oscar and brian are
 // also Wealth Group India / Auto Dealer Finance logins, so the password picks
 // the brand and these logins use their own embed users (<id>-roller).
@@ -812,8 +813,8 @@ const ROLLER_PASSWORD = 'roller'
 const ROLLER_LOGINS = {
   ashima: { name: 'Ashima', accessScope: 'roller:venue:PNS', label: 'Venue · PNS', mode: 'APPLICATION', folderRole: 'MANAGER' },
   brian: { name: 'Brian', accessScope: 'roller:venue:ORL', label: 'Venue · ORL', mode: 'APPLICATION', folderRole: 'MANAGER' },
-  oscar: { name: 'Oscar', accessScope: 'roller:region:Gulf Coast', label: 'Region · Gulf Coast', mode: 'SINGLE_CONTENT', folderRole: 'VIEWER' },
-  clive: { name: 'Clive', accessScope: 'roller:group', label: 'Group', mode: 'SINGLE_CONTENT', folderRole: 'VIEWER' },
+  oscar: { name: 'Oscar', accessScope: 'roller:region:Gulf Coast', label: 'Region · Gulf Coast', mode: 'SINGLE_CONTENT', folderRole: 'VIEWER', hiddenTabs: ['hub'] },
+  clive: { name: 'Clive', accessScope: 'roller:group', label: 'Group', mode: 'SINGLE_CONTENT', folderRole: 'VIEWER', hiddenTabs: ['hub'] },
 }
 
 // ── Wealth Group India ────────────────────────────────────────────────
@@ -1095,7 +1096,11 @@ export function resolveLogin(rawId, password) {
   if (rl && password === ROLLER_PASSWORD) {
     return {
       ok: true,
-      brand: { ...ROLLER_BRAND, description: `${ROLLER_BRAND.description} Signed in as ${rl.label}.` },
+      brand: {
+        ...ROLLER_BRAND,
+        description: `${ROLLER_BRAND.description} Signed in as ${rl.label}.`,
+        hiddenTabs: rl.hiddenTabs || [],
+      },
       user: {
         ...resolveUser(id),
         externalId: `${id}-roller`,
