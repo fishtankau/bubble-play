@@ -691,6 +691,8 @@ const ROLLER_HERO = '/brands/roller-hero.jpg'
 // extension (AI Chat limited to Revenue Pulse). In the app, access_scope sets
 // the persona and venue scope (roller:all, roller:venue:HP, roller:marketing).
 const ROLLER_CONNECTION_ID = 'aa611249-952f-4a67-a3be-b415a692101b'
+// roller_venue_management_ext shared extension of demo-dbt (AI Chat model).
+const ROLLER_EXT_MODEL_ID = '3476c511-9a00-4006-a2bf-eb799b59310a'
 
 const ROLLER_APP_TABS = [
   { id: 'revenue-pulse', label: 'Revenue pulse', path: '/apps/bebd05f7' },
@@ -783,10 +785,14 @@ const ROLLER_BRAND = {
   embedThemeId: '',
   showDashboardTab: false,
   appTabs: ROLLER_APP_TABS,
-  // QUERIER on demo-dbt for the app, AI Chat and Hub; Demo Connection revoked.
+  // QUERIER on demo-dbt for the app and Hub; Demo Connection revoked.
   embedConnectionRoles: { [ROLLER_CONNECTION_ID]: 'QUERIER', [DEMO_CONNECTION_ID]: 'NO_ACCESS' },
+  // AI Chat: VIEWER on demo-dbt plus QUERIER on the roller_venue_management_ext
+  // model only, so the chat model picker drops every other extension and chat
+  // offers just the Revenue Pulse (ROLLER) topic (the extension's ai_chat_topics).
   aiConnectionId: ROLLER_CONNECTION_ID,
-  aiConnectionRole: 'QUERIER',
+  aiConnectionRole: 'VIEWER',
+  aiModelRoles: { [ROLLER_EXT_MODEL_ID]: 'QUERIER' },
   allConnections: [],
   hubConnectionRole: 'QUERIER',
   revokeConnectionIds: [DEMO_CONNECTION_ID],
