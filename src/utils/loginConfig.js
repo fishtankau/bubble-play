@@ -796,12 +796,18 @@ const ROLLER_BRAND = {
   embedEntityKey: 'ROLLER',
 }
 
-// Per login: access_scope sets the persona and venue scope in the app
-// (roller:all, roller:venue:<venue id>, roller:marketing).
+// Per login: access_scope sets the persona and scope in the app
+// (roller:group, roller:region:<region>, roller:venue:<venue id>), plus its
+// embed mode and content role on the ROLLER folder. Password 'roller'. ashima
+// and clive are also Beamtree logins (no password) and oscar and brian are
+// also Wealth Group India / Auto Dealer Finance logins, so the password picks
+// the brand and these logins use their own embed users (<id>-roller).
+const ROLLER_PASSWORD = 'roller'
 const ROLLER_LOGINS = {
-  andrew: { name: 'Andrew', accessScope: 'roller:all', label: 'Group owner' },
-  aaron: { name: 'Aaron', accessScope: 'roller:venue:HP', label: 'Venue manager · Harbor Point' },
-  alec: { name: 'Alec', accessScope: 'roller:marketing', label: 'Marketing lead' },
+  ashima: { name: 'Ashima', accessScope: 'roller:venue:PNS', label: 'Venue · PNS', mode: 'APPLICATION', folderRole: 'MANAGER' },
+  brian: { name: 'Brian', accessScope: 'roller:venue:ORL', label: 'Venue · ORL', mode: 'SINGLE_CONTENT', folderRole: 'MANAGER' },
+  oscar: { name: 'Oscar', accessScope: 'roller:region:Gulf Coast', label: 'Region · Gulf Coast', mode: 'SINGLE_CONTENT', folderRole: 'VIEWER' },
+  clive: { name: 'Clive', accessScope: 'roller:group', label: 'Group', mode: 'SINGLE_CONTENT', folderRole: 'VIEWER' },
 }
 
 // ── Wealth Group India ────────────────────────────────────────────────
@@ -1052,21 +1058,21 @@ export function loginLogoFor(rawId) {
 export function loginBrandFor(rawId) {
   const id = (rawId || '').trim().toLowerCase()
   if (FLEET_LOGINS[id]) return { logo: CUSTOM_FLEET_LOGO, name: 'Custom Fleet' }
+  // ashima/clive are both Beamtree and ROLLER logins, and oscar/brian are
+  // WGI, Auto Dealer Finance and ROLLER logins (the password picks the
+  // brand), so the card stays neutral for them.
+  if (ROLLER_LOGINS[id]) return null
   if (BEAMTREE_LOGINS[id]) return { logo: BEAMTREE_LOGO, name: 'Beamtree' }
   if (CBA_LOGINS[id]) return { logo: CBA_LOGO, name: 'CommBank' }
   if (KERNEL_LOGINS[id]) return { logo: KERNEL_LOGO, name: 'Kernel' }
   if (ACENDA_LOGINS[id]) return { logo: ACENDA_LOGO, name: 'Acenda Life' }
-  if (ROLLER_LOGINS[id]) return { logo: ROLLER_LOGO, name: 'ROLLER' }
-  // oscar/brian are both WGI and Auto Dealer Finance logins (the password
-  // picks the brand), so the card stays neutral for them.
-  if (WGI_LOGINS[id] && ADF_LOGINS[id]) return null
   if (WGI_LOGINS[id]) return { logo: WGI_LOGO, name: 'Wealth Group India' }
   if (ADF_LOGINS[id]) return { logo: ADF_LOGO, name: 'Auto Dealer Finance' }
   return null
 }
 
 // Logins that take no password (the field hides itself in the UI).
-const PASSWORDLESS_LOGINS = new Set(['education', ...Object.keys(FLEET_LOGINS), ...Object.keys(BEAMTREE_LOGINS), ...Object.keys(CBA_LOGINS), ...Object.keys(KERNEL_LOGINS), ...Object.keys(ACENDA_LOGINS), ...Object.keys(ROLLER_LOGINS)])
+const PASSWORDLESS_LOGINS = new Set(['education', ...Object.keys(FLEET_LOGINS), ...Object.keys(BEAMTREE_LOGINS).filter(id => !ROLLER_LOGINS[id]), ...Object.keys(CBA_LOGINS), ...Object.keys(KERNEL_LOGINS), ...Object.keys(ACENDA_LOGINS)])
 
 export function isPasswordlessLogin(rawId) {
   return PASSWORDLESS_LOGINS.has((rawId || '').trim().toLowerCase())
@@ -1075,11 +1081,33 @@ export function isPasswordlessLogin(rawId) {
 export function resolveLogin(rawId, password) {
   const id = (rawId || '').trim().toLowerCase()
 
+  // ROLLER — password 'roller'. Checked first because every ROLLER login name
+  // is also a Beamtree, WGI or Auto Dealer Finance login; each brand has its
+  // own embed users. access_scope sets persona and scope, tenant_extension=
+  // roller routes to the extension.
+  const rl = ROLLER_LOGINS[id]
+  if (rl && password === ROLLER_PASSWORD) {
+    return {
+      ok: true,
+      brand: { ...ROLLER_BRAND, description: `${ROLLER_BRAND.description} Signed in as ${rl.label}.` },
+      user: {
+        ...resolveUser(id),
+        externalId: `${id}-roller`,
+        email: `${id}-roller@fishtank.local`,
+        name: rl.name,
+        embedMode: rl.mode,
+        entityFolderRole: rl.folderRole,
+        userAttributes: { tenant_extension: 'roller', access_scope: rl.accessScope },
+      },
+    }
+  }
+
   // Beamtree — no password. Each login carries its persona, hospital and
   // landing page as hp_* attributes, plus its own embed mode and folder role.
   // NB: 'clive' used to be a SEATAC east user; Beamtree now takes precedence
   // (the email form clive@omni.co still resolves to SEATAC).
   const bt = BEAMTREE_LOGINS[id]
+  if (bt && (password || '').trim()) return { ok: false, error: 'Incorrect password.' }
   if (bt) {
     return {
       ok: true,
@@ -1100,22 +1128,6 @@ export function resolveLogin(rawId, password) {
           // AI Chat to the four Hospital Performance topics.
           tenant_extension: 'beamtree',
         },
-      },
-    }
-  }
-
-  // ROLLER — no password. Single content, connection QUERIER; access_scope
-  // sets the persona and venue, tenant_extension=roller routes to the extension.
-  const rl = ROLLER_LOGINS[id]
-  if (rl) {
-    return {
-      ok: true,
-      brand: { ...ROLLER_BRAND, description: `${ROLLER_BRAND.description} Signed in as ${rl.label}.` },
-      user: {
-        ...resolveUser(id),
-        name: rl.name,
-        embedMode: 'SINGLE_CONTENT',
-        userAttributes: { tenant_extension: 'roller', access_scope: rl.accessScope },
       },
     }
   }
